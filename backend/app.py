@@ -6,8 +6,10 @@ from flask_cors import CORS
 from database import db
 from models import Student, ExamHall, Exam, SeatingAllocation
 
-app = Flask(__name__)
-
+app = Flask(
+    __name__,
+    instance_path="/tmp/instance"
+)
 # ==============================
 # DATABASE CONFIGURATION
 # ==============================
