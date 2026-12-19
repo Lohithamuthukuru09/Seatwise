@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import { useData } from "../context/DataContext";
 
-const API_URL = "http://127.0.0.1:5000/api";
+const API_URL = "/api";
 
 function Exams() {
 

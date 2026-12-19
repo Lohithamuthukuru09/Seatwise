@@ -1,4 +1,5 @@
 from flask import Flask, jsonify, request
+import os
 import random
 from flask_cors import CORS
 
@@ -11,8 +12,23 @@ app = Flask(__name__)
 # DATABASE CONFIGURATION
 # ==============================
 
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///seatwise.db"
+DATABASE_URL = os.environ.get(
+    "DATABASE_URL",
+    "sqlite:///seatwise.db"
+)
+
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgres://",
+        "postgresql://",
+        1
+    )
+
+app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URL
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_pre_ping": True
+}
 
 CORS(app)
 

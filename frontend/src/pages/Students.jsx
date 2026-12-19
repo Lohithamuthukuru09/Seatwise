@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Search, Plus, Pencil, Trash2, X } from "lucide-react";
 import { useData } from "../context/DataContext";
 
-const API_URL = "http://127.0.0.1:5000/api";
+const API_URL = "/api";
 
 function Students() {
   const [search, setSearch] = useState("");
