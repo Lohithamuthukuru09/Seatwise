@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useState } from "react";
 
 const DataContext = createContext();
 
-// Flask Backend URL
 const API_URL = "/api";
 
 // Initial Students
@@ -25,27 +24,6 @@ const initialStudents = [
   }
 ];
 
-// Initial Halls
-const initialHalls = [
-  {
-    id: 1,
-    hallNo: "HALL-01",
-    building: "Main Block",
-    floor: "Ground Floor",
-    capacity: 60
-  },
-  {
-    id: 2,
-    hallNo: "HALL-02",
-    building: "Main Block",
-    floor: "First Floor",
-    capacity: 50
-  }
-];
-
-// Initial Allocations
-const initialAllocations = [];
-
 // Local Storage Helper
 function getStoredData(key, initialData) {
   try {
@@ -64,9 +42,9 @@ export function DataProvider({ children }) {
   );
 
   // EXAM HALLS
-  const [halls, setHalls] = useState(() =>
-    getStoredData("seatwise_halls", initialHalls)
-  );
+  const [halls, setHalls] = useState([]);
+  const [hallsLoading, setHallsLoading] = useState(true);
+  const [hallsError, setHallsError] = useState("");
 
   // EXAMINATIONS
   const [exams, setExams] = useState([]);
@@ -74,12 +52,77 @@ export function DataProvider({ children }) {
   const [examsError, setExamsError] = useState("");
 
   // SEATING ALLOCATIONS
-  const [allocations, setAllocations] = useState(() =>
-    getStoredData("seatwise_allocations", initialAllocations)
-  );
+  const [allocations, setAllocations] = useState([]);
 
   // =====================================
-  // FETCH EXAMINATIONS FROM FLASK BACKEND
+  // FETCH STUDENTS
+  // =====================================
+
+  const fetchStudents = async () => {
+    try {
+      const response = await fetch(`${API_URL}/students`);
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch students");
+      }
+
+      const data = await response.json();
+
+      const formattedStudents = data.map(student => ({
+        id: student.id,
+        roll: student.roll_number,
+        name: student.name,
+        department: student.department,
+        year: student.year,
+        email: student.email
+      }));
+
+      setStudents(formattedStudents);
+
+    } catch (error) {
+      console.error("Student Fetch Error:", error);
+    }
+  };
+
+  // =====================================
+  // FETCH EXAM HALLS
+  // =====================================
+
+  const fetchHalls = async () => {
+    try {
+      setHallsLoading(true);
+      setHallsError("");
+
+      const response = await fetch(`${API_URL}/halls`);
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch examination halls");
+      }
+
+      const data = await response.json();
+
+      const formattedHalls = data.map(hall => ({
+        id: hall.id,
+        hallNo: hall.hall_name,
+        building: hall.building,
+        floor: hall.floor,
+        rows: hall.rows,
+        columns: hall.columns,
+        capacity: hall.capacity
+      }));
+
+      setHalls(formattedHalls);
+
+    } catch (error) {
+      console.error("Hall Fetch Error:", error);
+      setHallsError(error.message);
+    } finally {
+      setHallsLoading(false);
+    }
+  };
+
+  // =====================================
+  // FETCH EXAMINATIONS
   // =====================================
 
   const fetchExams = async () => {
@@ -95,7 +138,6 @@ export function DataProvider({ children }) {
 
       const data = await response.json();
 
-      // Convert Flask snake_case to React camelCase
       const formattedExams = data.map(exam => ({
         id: exam.id,
         examName: exam.exam_name,
@@ -115,9 +157,36 @@ export function DataProvider({ children }) {
     }
   };
 
-  // FETCH EXAMS WHEN APPLICATION STARTS
+  // =====================================
+  // FETCH ALLOCATIONS
+  // =====================================
+
+  const fetchAllocations = async () => {
+    try {
+      const response = await fetch(`${API_URL}/allocations`);
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch allocations");
+      }
+
+      const data = await response.json();
+
+      setAllocations(data);
+
+    } catch (error) {
+      console.error("Allocation Fetch Error:", error);
+    }
+  };
+
+  // =====================================
+  // FETCH ALL DATA WHEN APP STARTS
+  // =====================================
+
   useEffect(() => {
+    fetchStudents();
+    fetchHalls();
     fetchExams();
+    fetchAllocations();
   }, []);
 
   // =====================================
@@ -132,35 +201,21 @@ export function DataProvider({ children }) {
   }, [students]);
 
   // =====================================
-  // LOCAL STORAGE - HALLS
+  // CONTEXT PROVIDER
   // =====================================
-
-  useEffect(() => {
-    localStorage.setItem(
-      "seatwise_halls",
-      JSON.stringify(halls)
-    );
-  }, [halls]);
-
-  // =====================================
-  // LOCAL STORAGE - ALLOCATIONS
-  // =====================================
-
-  useEffect(() => {
-    localStorage.setItem(
-      "seatwise_allocations",
-      JSON.stringify(allocations)
-    );
-  }, [allocations]);
 
   return (
     <DataContext.Provider
       value={{
         students,
         setStudents,
+        fetchStudents,
 
         halls,
         setHalls,
+        fetchHalls,
+        hallsLoading,
+        hallsError,
 
         exams,
         setExams,
@@ -169,7 +224,8 @@ export function DataProvider({ children }) {
         examsError,
 
         allocations,
-        setAllocations
+        setAllocations,
+        fetchAllocations
       }}
     >
       {children}
@@ -177,7 +233,10 @@ export function DataProvider({ children }) {
   );
 }
 
+// =====================================
 // CUSTOM HOOK
+// =====================================
+
 export function useData() {
 
   const context = useContext(DataContext);
